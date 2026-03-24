@@ -1,0 +1,42 @@
+# Node
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Env files
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+
+# Coverage / cache
+coverage/
+.cache/
+
+# Generated & Study files
+frontend/public/firebase-messaging-sw.js
+study.md
+detailed-study.md
+frontend-detailed.md
+learning-path.md
+db-schema-detailed.md
+backend-complete-guide.md
+edge-cases-guide.md
+auth-detailed.md
+backend-controllers.md
+backend-middleware-routes.md
+backend-server-config.md
+backend-queries-services.md
+
+# Misc
+*.log
