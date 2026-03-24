@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+require("dotenv").config({ path: path.resolve(__dirname, "..", ".env") });
 const { Client } = require("pg");
 const bcrypt = require("bcryptjs");
 
@@ -17,16 +18,32 @@ process.env.GOOGLE_CALLBACK_URL = process.env.GOOGLE_CALLBACK_URL || "http://loc
 process.env.RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || "test_razorpay_key";
 process.env.RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || "test_razorpay_secret";
 process.env.RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || "test_webhook_secret";
-process.env.DATABASE_URL = process.env.DATABASE_URL_TEST || "postgres://postgres:postgres@localhost:5432/society_db2_test";
+
+function buildDatabaseUrl(databaseName) {
+  if (process.env.DATABASE_URL_TEST) return process.env.DATABASE_URL_TEST;
+  if (process.env.DATABASE_URL) {
+    const url = new URL(process.env.DATABASE_URL);
+    url.pathname = `/${databaseName}`;
+    return url.toString();
+  }
+
+  const user = process.env.DB_USER || "postgres";
+  const password = process.env.DB_PASSWORD || "postgres";
+  const host = process.env.DB_HOST || "localhost";
+  const port = process.env.DB_PORT || "5432";
+  return `postgres://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${databaseName}`;
+}
+
+const baseDbName = process.env.DB_NAME || "society_db2";
+process.env.DATABASE_URL = buildDatabaseUrl(`${baseDbName}_test`);
 
 const databaseUrl = new URL(process.env.DATABASE_URL);
 const databaseName = databaseUrl.pathname.slice(1);
 const adminDatabaseUrl = new URL(process.env.DATABASE_URL);
 adminDatabaseUrl.pathname = "/postgres";
 
-const app = require("../app");
-const pool = require("../config/db");
-
+let app;
+let pool;
 let server;
 let baseUrl;
 let residentToken;
@@ -45,7 +62,7 @@ async function recreateDatabase() {
   await client.connect();
   await client.query("DROP SCHEMA public CASCADE");
   await client.query("CREATE SCHEMA public");
-  const schema = fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8");
+  const schema = fs.readFileSync(path.join(__dirname, "../database/schema.sql"), "utf8");
   await client.query(schema);
 
   const society = await client.query(
@@ -114,6 +131,8 @@ async function jsonRequest(url, options = {}) {
 
 test.before(async () => {
   await recreateDatabase();
+  app = require("../app");
+  pool = require("../config/db");
   server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   const { port } = server.address();
@@ -135,8 +154,12 @@ test.before(async () => {
 });
 
 test.after(async () => {
-  await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
-  await pool.end();
+  if (server) {
+    await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+  }
+  if (pool) {
+    await pool.end();
+  }
 });
 
 test("health endpoint responds", async () => {
@@ -1159,4 +1182,40 @@ test("selected notifications are only visible to selected resident", async () =>
   });
   assert.equal(residentTwoNotifications.status, 200);
   assert.ok(!residentTwoNotifications.body.some((item) => item.title === "Private Notice"));
+});
+
+test("resident notification count drops after marking notifications as read", async () => {
+  const create = await jsonRequest(`${baseUrl}/api/admin/notifications`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${adminToken}`
+    },
+    body: JSON.stringify({
+      title: "Read State Notice",
+      message: "This should become read after opening the bell",
+      audience_type: "selected",
+      recipient_user_ids: [2]
+    })
+  });
+
+  assert.equal(create.status, 201);
+
+  const before = await jsonRequest(`${baseUrl}/api/user/notifications`, {
+    headers: { Authorization: `Bearer ${residentToken}` }
+  });
+  assert.equal(before.status, 200);
+  assert.ok(before.body.some((item) => item.title === "Read State Notice" && item.is_read === false));
+
+  const markRead = await jsonRequest(`${baseUrl}/api/user/notifications/read`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${residentToken}` }
+  });
+  assert.equal(markRead.status, 200);
+
+  const after = await jsonRequest(`${baseUrl}/api/user/notifications`, {
+    headers: { Authorization: `Bearer ${residentToken}` }
+  });
+  assert.equal(after.status, 200);
+  assert.ok(after.body.some((item) => item.title === "Read State Notice" && item.is_read === true));
 });

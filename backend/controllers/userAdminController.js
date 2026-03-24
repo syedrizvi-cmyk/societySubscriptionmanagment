@@ -139,7 +139,6 @@ async function deleteResident(req, res) {
 
     const flatId = user.rows[0].flat_id;
     if (flatId) {
-      // Check payments/bills
       const payments = await client.query("SELECT 1 FROM payments WHERE flat_id = $1 LIMIT 1", [flatId]);
       const bills = await client.query("SELECT 1 FROM monthly_records WHERE flat_id = $1 LIMIT 1", [flatId]);
       if (payments.rows[0] || bills.rows[0]) {

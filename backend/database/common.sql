@@ -1,6 +1,4 @@
 CREATE EXTENSION IF NOT EXISTS btree_gist;
-
--- Societies
 CREATE TABLE societies (
   id SERIAL PRIMARY KEY,
   name VARCHAR(150) NOT NULL,
@@ -12,8 +10,6 @@ CREATE TABLE societies (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CHECK (go_live_on IS NULL OR go_live_on >= created_on)
 );
-
--- Users (admins + residents)
 CREATE TABLE users (
   id SERIAL PRIMARY KEY,
   name VARCHAR(100),
@@ -24,8 +20,6 @@ CREATE TABLE users (
   flat_id INTEGER,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
--- Flats
 CREATE TABLE flats (
   id SERIAL PRIMARY KEY,
   flat_number VARCHAR(20) NOT NULL,
@@ -39,8 +33,6 @@ CREATE TABLE flats (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE UNIQUE INDEX uq_flats_active_flat_number ON flats ((LOWER(TRIM(flat_number)))) WHERE deleted_at IS NULL;
-
--- Subscription plans
 CREATE TABLE subscription_plans (
   id SERIAL PRIMARY KEY,
   flat_type VARCHAR(10) NOT NULL CHECK (flat_type IN ('2BHK', '3BHK', '4BHK')),
@@ -51,8 +43,6 @@ CREATE TABLE subscription_plans (
 );
 CREATE UNIQUE INDEX uq_subscription_plans_flat_type_effective_from
   ON subscription_plans (flat_type, effective_from);
-
--- Monthly records
 CREATE TABLE monthly_records (
   id SERIAL PRIMARY KEY,
   flat_id INTEGER REFERENCES flats(id),
@@ -64,8 +54,6 @@ CREATE TABLE monthly_records (
   payment_date TIMESTAMP,
   UNIQUE (flat_id, month, year)
 );
-
--- Payments
 CREATE TABLE payments (
   id SERIAL PRIMARY KEY,
   flat_id INTEGER REFERENCES flats(id),
@@ -77,8 +65,6 @@ CREATE TABLE payments (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE UNIQUE INDEX uq_payments_bill ON payments (flat_id, month, year);
-
--- Notifications
 CREATE TABLE notifications (
   id SERIAL PRIMARY KEY,
   title VARCHAR(200) NOT NULL,
@@ -92,16 +78,12 @@ CREATE TABLE notification_recipients (
   user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
   PRIMARY KEY (notification_id, user_id)
 );
-
--- FCM tokens
 CREATE TABLE notification_tokens (
   id SERIAL PRIMARY KEY,
   user_id INTEGER REFERENCES users(id),
   token TEXT UNIQUE NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
--- Constraints
 ALTER TABLE users
   ADD CONSTRAINT fk_users_flat FOREIGN KEY (flat_id) REFERENCES flats(id);
 

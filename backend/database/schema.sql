@@ -92,6 +92,13 @@ CREATE TABLE notification_recipients (
   PRIMARY KEY (notification_id, user_id)
 );
 
+CREATE TABLE notification_reads (
+  notification_id INTEGER REFERENCES notifications(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  read_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (notification_id, user_id)
+);
+
 CREATE TABLE notification_tokens (
   id SERIAL PRIMARY KEY,
   user_id INTEGER REFERENCES users(id),

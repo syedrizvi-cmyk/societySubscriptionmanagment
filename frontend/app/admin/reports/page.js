@@ -29,13 +29,11 @@ export default function AdminReports() {
   useEffect(() => {
     if (!month || !year) return;
     loadMonthly();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month, year]);
 
   useEffect(() => {
     if (!yearOnly) return;
     loadYearly();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [yearOnly]);
 
   async function download(path, filename) {

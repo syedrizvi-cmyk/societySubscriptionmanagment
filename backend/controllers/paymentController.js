@@ -248,8 +248,6 @@ async function verifyRazorpayPayment(req, res) {
     client.release();
   }
 }
-
-// Razorpay webhook for async updates
 async function razorpayWebhook(req, res) {
   const signature = req.headers["x-razorpay-signature"];
   const rawBody = req.rawBody;

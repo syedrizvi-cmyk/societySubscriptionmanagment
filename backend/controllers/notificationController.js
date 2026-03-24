@@ -10,6 +10,11 @@ async function listNotifications(req, res) {
   res.json(result.rows);
 }
 
+async function markNotificationsRead(req, res) {
+  await pool.query(notificationQueries.markResidentNotificationsRead, [req.user.id]);
+  res.json({ read: true });
+}
+
 async function createNotification(req, res) {
   const { title, message, audience_type, recipient_user_ids } = req.body;
   if (!title || !message) return res.status(400).json({ error: "Missing fields" });
@@ -100,4 +105,4 @@ async function saveNotificationToken(req, res) {
   res.status(201).json({ saved: true });
 }
 
-module.exports = { listNotifications, createNotification, saveNotificationToken };
+module.exports = { listNotifications, createNotification, saveNotificationToken, markNotificationsRead };

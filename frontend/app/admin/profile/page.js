@@ -36,7 +36,6 @@ export default function AdminProfile() {
       const data = await apiRequestAuth("/api/admin/users");
       setUsers(data);
     } catch {
-      // ignore
     }
   }
 

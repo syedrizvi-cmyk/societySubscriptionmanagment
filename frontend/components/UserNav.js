@@ -20,6 +20,7 @@ export default function UserNav() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const panelRef = useRef(null);
+  const unreadCount = notes.filter((note) => !note.is_read).length;
 
   useEffect(() => {
     let active = true;
@@ -54,12 +55,12 @@ export default function UserNav() {
             id: `fg-${Date.now()}`,
             title: payload.notification?.title || "Notification",
             message: payload.notification?.body || "",
-            created_at: new Date().toISOString()
+            created_at: new Date().toISOString(),
+            is_read: false
           };
           setNotes((current) => [item, ...current]);
         });
       } catch {
-        // Foreground messaging is optional.
       }
     }
 
@@ -79,6 +80,26 @@ export default function UserNav() {
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
+
+  useEffect(() => {
+    if (!open || unreadCount === 0) return;
+
+    let active = true;
+
+    async function markAsRead() {
+      try {
+        await apiRequestAuth("/api/user/notifications/read", { method: "POST" });
+        if (!active) return;
+        setNotes((current) => current.map((note) => ({ ...note, is_read: true })));
+      } catch {
+      }
+    }
+
+    markAsRead();
+    return () => {
+      active = false;
+    };
+  }, [open, unreadCount]);
 
   return (
     <nav className="relative z-50 mb-8">
@@ -101,9 +122,9 @@ export default function UserNav() {
                 aria-label="Open notifications"
               >
                 <span className="text-lg">🔔</span>
-                {notes.length > 0 ? (
+                {unreadCount > 0 ? (
                   <span className="absolute -right-1 -top-1 min-w-[1.35rem] rounded-full bg-amber-400 px-1.5 py-0.5 text-center text-[10px] font-semibold text-emerald-950">
-                    {notes.length}
+                    {unreadCount}
                   </span>
                 ) : null}
               </button>
@@ -121,7 +142,10 @@ export default function UserNav() {
                     ) : null}
                     {notes.slice(0, 8).map((note) => (
                       <div key={note.id} className="border-b border-neutral-100 px-4 py-3 last:border-b-0">
-                        <div className="text-sm font-semibold">{note.title}</div>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="text-sm font-semibold">{note.title}</div>
+                          {!note.is_read ? <span className="mt-1 h-2.5 w-2.5 rounded-full bg-amber-400" /> : null}
+                        </div>
                         <div className="mt-1 text-sm text-neutral-600">{note.message}</div>
                         {note.created_at ? (
                           <div className="mt-2 text-xs text-neutral-400">{String(note.created_at).slice(0, 16).replace("T", " ")}</div>
@@ -130,7 +154,7 @@ export default function UserNav() {
                     ))}
                   </div>
                   <div className="border-t border-neutral-100 bg-neutral-50 px-4 py-2 text-xs text-neutral-500">
-                    Total {notes.length} notification(s)
+                    {unreadCount} unread of {notes.length} notification(s)
                   </div>
                 </div>
               ) : null}

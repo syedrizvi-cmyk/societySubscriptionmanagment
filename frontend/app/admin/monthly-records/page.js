@@ -38,7 +38,6 @@ export default function AdminMonthlyRecords() {
   useEffect(() => {
     if (!month || !year) return;
     loadRecords();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month, year]);
 
   async function loadRecords() {

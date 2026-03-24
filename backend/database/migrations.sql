@@ -167,6 +167,13 @@ CREATE TABLE IF NOT EXISTS notification_recipients (
   PRIMARY KEY (notification_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS notification_reads (
+  notification_id INTEGER REFERENCES notifications(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  read_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (notification_id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS flat_society_assignments (
   id SERIAL PRIMARY KEY,
   flat_id INTEGER NOT NULL REFERENCES flats(id) ON DELETE CASCADE,

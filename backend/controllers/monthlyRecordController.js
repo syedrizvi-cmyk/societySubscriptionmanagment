@@ -164,8 +164,6 @@ async function generateMonthlyRecords(req, res) {
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "Bills already exist for this month" });
     }
-
-    // Allow current month
     const currentMonthEnd = new Date();
     currentMonthEnd.setUTCDate(1);
     currentMonthEnd.setUTCHours(23, 59, 59, 999);
@@ -191,15 +189,11 @@ async function generateMonthlyRecords(req, res) {
         skipped.push({ flat_id: flat.id, flat_number: flat.flat_number, reason: "missing_flat_type" });
         continue;
       }
-
-      // Simplified - fallback to flat.created_at if no history
       const effectiveStart = await getFlatEffectiveStartDate(client, flat.id, flat.created_at);
       if (effectiveStart && new Date(`${effectiveStart}T00:00:00.000Z`) > billingDate) {
         skipped.push({ flat_id: flat.id, flat_number: flat.flat_number, reason: "created_after_billing_period" });
         continue;
       }
-
-      // Flat has owner or resident
       if (!flat.owner_name && !flat.has_resident) {
         skipped.push({ flat_id: flat.id, flat_number: flat.flat_number, reason: "missing_owner_resident" });
         continue;
@@ -280,8 +274,6 @@ async function generatePendingBills(req, res) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    
-    // Get active flats
     const flats = await client.query(`
       SELECT f.*, 
       MIN(COALESCE((
@@ -311,15 +303,11 @@ async function generatePendingBills(req, res) {
       while (current <= endDate) {
         const month = current.getMonth() + 1;
         const year = current.getFullYear();
-        
-        // Check if record exists
         const existing = await client.query(monthlyQueries.getRecordByFlatMonth, [flat.id, month, year]);
         if (existing.rows[0]) {
           current.setMonth(current.getMonth() + 1);
           continue;
         }
-        
-        // Reuse generate logic for this flat/month
         const billingDate = getBillingPeriodDate(month, year);
         if (billingDate >= now) {
           break; // Future months skip

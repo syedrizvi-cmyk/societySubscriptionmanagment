@@ -50,7 +50,6 @@ export default function AdminPaymentEntry() {
   useEffect(() => {
     if (!month || !year) return;
     loadPending();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month, year]);
 
   function onChange(e) {
@@ -90,12 +89,21 @@ export default function AdminPaymentEntry() {
   async function generateBills() {
     setError("");
     setMessage("");
+    if (!month || !year) {
+      setError("Select a billing month");
+      return;
+    }
     try {
-      const res = await apiRequestAuth("/api/admin/monthly-records/pending", {
-        method: "POST"
+      const res = await apiRequestAuth("/api/admin/monthly-records/generate", {
+        method: "POST",
+        body: JSON.stringify({ month: Number(month), year: Number(year) })
       });
-      const count = res.totalGenerated ?? 0;
-      setMessage(count > 0 ? `Generated ${count} missing bill(s) for all flats.` : "No new bills needed — all flats already have records.");
+      const count = res.created ?? 0;
+      setMessage(
+        count > 0
+          ? `Generated ${count} missing bill(s) for ${month}/${year}.`
+          : `No new bills needed for ${month}/${year}.`
+      );
       await loadPending();
     } catch (err) {
       setError(err?.message || "Failed to generate bills");
@@ -147,7 +155,14 @@ export default function AdminPaymentEntry() {
         <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
           <Input className="w-auto" type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />
           <Button type="button" variant="outline" onClick={loadPending} disabled={!month || !year}>Refresh</Button>
-          <Button type="button" variant="success" onClick={generateBills}>Generate missing bills</Button>
+          <Button
+            type="button"
+            variant="success"
+            onClick={generateBills}
+            disabled={!month || !year}
+          >
+            Generate missing bills
+          </Button>
         </div>
         <p className="text-sm text-neutral-500 sm:col-span-2">
           Choose any flat. If the monthly bill is missing, the system will create that month&apos;s pending bill first when possible.
@@ -188,7 +203,7 @@ export default function AdminPaymentEntry() {
           <option value="UPI">UPI</option>
           <option value="BANK">BANK</option>
         </Select>
-        <Button disabled={!form.flat_id || !month || !year}>Submit</Button>
+        <Button type="submit" disabled={!form.flat_id || !month || !year}>Submit</Button>
       </form>
         </CardContent>
       </Card>

@@ -24,7 +24,6 @@ if (!isValidBillingPeriod(Number(month), Number(year))) {
     if (records.rows.length === 0) {
       doc.text('No records found', 50, doc.y);
     } else {
-      // Header
       doc.fontSize(12).text(['Flat', 'Owner', 'Amount', 'Status', 'Paid Amount'], 50, doc.y);
       doc.moveDown();
 
